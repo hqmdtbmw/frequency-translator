@@ -64,11 +64,77 @@
     ];
   }
 
+  // Live CSI frames from the ESP32-S3 node. The node sends one JSON
+  // frame per CSI packet over UDP to the bridge, and the bridge serves
+  // the latest frame over local HTTP. A web page cannot open a UDP
+  // socket, so the bridge owns the UDP side. Nothing here is faked:
+  // parseCsiFrame rejects anything that is not a real frame.
+  var CSI_UDP_DEFAULT_PORT = 4210;
+  var CSI_BRIDGE_DEFAULT_URL = 'http://127.0.0.1:4211/latest';
+
+  // Mirror of the firmware parse in firmware/esp32-csi-node/main.c,
+  // function ft_parse_csi. buf is an array of signed bytes, imaginary
+  // part first, real part second, per subcarrier. Returns amplitudes.
+  // When firstWordInvalid is true, the first two subcarriers are
+  // reported as 0, because the first four bytes are invalid on
+  // ESP32-S3 due to a hardware limitation.
+  function rawCsiAmplitudes(buf, firstWordInvalid) {
+    if (!buf || buf.length < 2) return [];
+    var n = Math.min(Math.floor(buf.length / 2), 64);
+    var amp = [];
+    for (var i = 0; i < n; i++) {
+      var im = buf[2 * i], re = buf[2 * i + 1];
+      amp.push(Math.round(Math.sqrt(im * im + re * re)));
+    }
+    if (firstWordInvalid && n >= 2) { amp[0] = 0; amp[1] = 0; }
+    return amp;
+  }
+
+  // Validate one live CSI frame from the bridge. Returns { ok: true,
+  // frame } or { ok: false, error }. A bad frame is an error, never
+  // a guessed reading.
+  function parseCsiFrame(frame) {
+    if (!frame || typeof frame !== 'object') return { ok: false, error: 'No frame received.' };
+    if (frame.v !== 1) return { ok: false, error: 'Unknown CSI frame version: ' + frame.v + '. Expected version 1.' };
+    if (typeof frame.node !== 'string' || !frame.node) return { ok: false, error: 'Frame has no node id.' };
+    if (typeof frame.seq !== 'number' || typeof frame.ts !== 'number') return { ok: false, error: 'Frame has no sequence number or timestamp.' };
+    if (typeof frame.rssi !== 'number' || typeof frame.channel !== 'number') return { ok: false, error: 'Frame has no RSSI or channel.' };
+    if (typeof frame.n !== 'number' || frame.n < 1 || frame.n > 64) return { ok: false, error: 'Frame subcarrier count is out of range: ' + frame.n + '. Expected 1 to 64.' };
+    if (!frame.amp || frame.amp.length !== frame.n) return { ok: false, error: 'Frame amplitude list length does not match its subcarrier count.' };
+    for (var i = 0; i < frame.amp.length; i++) {
+      if (typeof frame.amp[i] !== 'number' || frame.amp[i] < 0 || frame.amp[i] > 65535) {
+        return { ok: false, error: 'Frame amplitude at subcarrier ' + i + ' is out of range.' };
+      }
+    }
+    return { ok: true, frame: frame };
+  }
+
+  function csiFrameMeanAmp(frame) {
+    if (!frame || !frame.amp || !frame.amp.length) return 0;
+    var sum = frame.amp.reduce(function (a, b) { return a + b; }, 0);
+    return Math.round((sum / frame.amp.length) * 100) / 100;
+  }
+
+  function csiLiveSummary(parsed, ageSec) {
+    var f = parsed.frame;
+    var out = 'Live CSI from node ' + f.node + ', frame ' + f.seq + '. RSSI ' + f.rssi +
+      ' dBm, channel ' + f.channel + ', ' + f.n + ' subcarriers, mean amplitude ' +
+      csiFrameMeanAmp(f) + '.';
+    if (typeof ageSec === 'number') out += ' Last frame ' + Math.round(ageSec * 10) / 10 + ' seconds ago.';
+    return out;
+  }
+
   return {
     roomFromRssi: roomFromRssi,
     rssiToWords: rssiToWords,
     csiMotionScore: csiMotionScore,
     demoNetworks: demoNetworks,
-    demoBleNodes: demoBleNodes
+    demoBleNodes: demoBleNodes,
+    CSI_UDP_DEFAULT_PORT: CSI_UDP_DEFAULT_PORT,
+    CSI_BRIDGE_DEFAULT_URL: CSI_BRIDGE_DEFAULT_URL,
+    rawCsiAmplitudes: rawCsiAmplitudes,
+    parseCsiFrame: parseCsiFrame,
+    csiFrameMeanAmp: csiFrameMeanAmp,
+    csiLiveSummary: csiLiveSummary
   };
 });

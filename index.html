@@ -110,6 +110,14 @@
   <button id="btnCsiStill">Simulate still room</button>
   <p id="csiStatus" class="result">Not calibrated yet. Demo calibration is 10 seconds. Real use is 60 seconds, empty room.</p>
   <p class="muted">CSI motion is experimental. It does not identify who moved, and it does not see strangers through walls. Layout changes, moving a chair or opening a door, can invalidate the calibration.</p>
+  <h3>Live CSI node</h3>
+  <p id="csiLiveStatus" class="result">No live CSI node connected yet. The node sends UDP frames to port 4210 on the computer running the bridge, and the bridge serves them over local HTTP. Until a node is sending, there is nothing live to show here, and this panel will not fake a connection.</p>
+  <label>Node UDP target host <input type="text" id="csiUdpHost" value="192.168.1.50"></label>
+  <label>Node UDP target port <input type="number" id="csiUdpPort" value="4210"></label>
+  <label>Bridge URL <input type="text" id="csiBridgeUrl" value="http://127.0.0.1:4211/latest"></label>
+  <button id="btnCsiLive">Check for live CSI</button>
+  <p id="csiLiveResult" class="result">Not checked yet.</p>
+  <p class="muted">A web page cannot open a UDP socket, so the bridge owns the UDP side. Run firmware/esp32-csi-node/tools/csi_bridge.py on this computer, point the node at this computer in menuconfig, and serve the app from localhost. See firmware/esp32-csi-node/SETUP.md. If you calibrated first, a live frame also gets a motion score from the same logic as the demo.</p>
 </section>
 
 <section id="panel-phone" class="panel" hidden>
@@ -124,7 +132,7 @@
 </main>
 
 <footer>
-  <p>Frequency Translator v1.1.0. MIT licence. Offline first, local only.</p>
+  <p>Frequency Translator v1.2.0. MIT licence. Offline first, local only.</p>
   <p>Research is baked into the code: see docs/RESEARCH.md and src/knowledge/. Confidence rules: 0.95 to 1.0 only for CRC validated decodes, 0.7 to 0.95 for weak or heuristic, 0.4 to 0.7 for inferred, below 0.4 is Unknown. Never 100 percent for an inferred result.</p>
 </footer>
 

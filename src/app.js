@@ -400,6 +400,47 @@
     $('csiStatus').textContent = 'Demo sample ' + Math.round(sample) + '. Motion score ' + res.score + ', z ' + res.z + '. State: ' + res.state + '. Demo only, synthetic data.';
   });
 
+  // Live CSI: read the latest frame from the local bridge. The bridge
+  // owns the UDP socket, the page only fetches local HTTP. If no node
+  // is sending, the status says so. Nothing is faked.
+  $('btnCsiLive').addEventListener('click', async function () {
+    var host = $('csiUdpHost').value.trim();
+    var port = parseInt($('csiUdpPort').value, 10);
+    var url = $('csiBridgeUrl').value.trim();
+    if (!host || isNaN(port) || port < 1 || port > 65535 || !url) {
+      $('csiLiveResult').textContent = 'Enter a UDP target host, a port from 1 to 65535, and a bridge URL first.';
+      return;
+    }
+    $('csiLiveStatus').textContent = 'Waiting for a live CSI node. The node sends UDP frames to ' + host + ':' + port + '. If no node is sending there, this stays not connected.';
+    $('csiLiveResult').textContent = 'Checking the bridge at ' + url + '...';
+    try {
+      var resp = await fetch(url);
+      if (!resp.ok) throw new Error('bridge answered HTTP ' + resp.status);
+      var data = await resp.json();
+      if (!data.frame) {
+        $('csiLiveResult').textContent = 'Bridge is running, but no CSI frame has arrived yet. Check the node is powered, joined to your WiFi, and pointed at this computer on UDP port ' + port + '.';
+        return;
+      }
+      var parsed = FTWiFi.parseCsiFrame(data.frame);
+      if (!parsed.ok) {
+        $('csiLiveResult').textContent = 'Bridge sent a frame this app cannot use: ' + parsed.error;
+        return;
+      }
+      var out = FTWiFi.csiLiveSummary(parsed, data.age_sec);
+      if (state.csiBaseline.length) {
+        var mean = FTWiFi.csiFrameMeanAmp(parsed.frame);
+        var score = FTWiFi.csiMotionScore(state.csiBaseline, mean);
+        out += ' Live motion score ' + score.score + ', z ' + score.z + '. State: ' + score.state + '.';
+      } else {
+        out += ' Calibrate first for a live motion score.';
+      }
+      $('csiLiveStatus').textContent = 'Live CSI node connected.';
+      $('csiLiveResult').textContent = out;
+    } catch (e) {
+      $('csiLiveResult').textContent = 'No bridge answering at ' + url + ': ' + e.message + '. Start firmware/esp32-csi-node/tools/csi_bridge.py on this computer and serve the app from localhost. See SETUP.md.';
+    }
+  });
+
   // ---------- Phone sensors ----------
   function renderSensors() {
     var box = $('sensorTable');

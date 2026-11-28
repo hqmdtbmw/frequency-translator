@@ -1,3 +1,34 @@
+# BUILD LOG, Frequency Translator v1.2.0
+
+Built 2026-11-28, local only. Nothing was pushed to GitHub in this round, as instructed. v1.1.0 is live on hqmdtbmw/frequency-translator at commits 5710c49 and f7e511f. The files below are ready to push.
+
+## v1.2, what changed
+
+- ESP32-S3 CSI firmware finished, in firmware/esp32-csi-node/. main.c is now a complete build, not a stub, written against the real Espressif esp-csi example examples/get-started/csi_recv_router/main/app_main.c, commit 0fc6f85, and the ESP-IDF v5.4 ESP32-S3 Wi-Fi guide section on Channel State Information. It joins your own WiFi network as a station, enables LLTF-only CSI capture on packets from your own router, parses each frame in the callback into subcarrier count, RSSI, channel, and amplitude per subcarrier, hands frames to a sender task through a FreeRTOS queue so the Wi-Fi task never blocks, pings the router at 20 Hz so it keeps sending packets to measure, and streams one compact JSON frame per CSI packet over UDP to the host and port set in menuconfig. New build files: CMakeLists.txt, main/CMakeLists.txt, Kconfig.projbuild with node id, UDP host, UDP port, and ping rate, and sdkconfig.defaults for ESP32-S3 with CSI enabled.
+- CSI bridge added, firmware/esp32-csi-node/tools/csi_bridge.py, standard library only. A web page cannot open a UDP socket, so the node cannot talk to the browser directly. The bridge listens for node UDP frames on port 4210 and serves the latest frame over local HTTP at http://127.0.0.1:4211/latest, with the headers a local fetch needs. It binds HTTP to 127.0.0.1 only, and nothing leaves your computer.
+- SETUP.md added, firmware/esp32-csi-node/SETUP.md: exact hardware, ESP32-S3-DevKitC-1, ESP-IDF v5.4, build and flash commands, how to point the node at the app, what the app shows when live CSI arrives versus the demo, the frame format, calibration, troubleshooting, and the plain statement that this has not been tested on real hardware yet. README.md in the firmware folder now says the build is complete and points to SETUP.md. The consent rule is unchanged: own home, own network, opt-in consent from everyone in the room.
+- Live CSI in the web app, one honest improvement. The WiFi / BLE panel gained a Live CSI node section: a status line that says no live node is connected yet and names the UDP endpoint it is waiting on, fields for the node UDP target host and port, default port 4210, and the bridge URL, default http://127.0.0.1:4211/latest, plus a Check for live CSI button. When a frame arrives it shows node id, frame number, RSSI, channel, subcarrier count, mean amplitude, and frame age, and a live motion score if you calibrated first. When nothing arrives it says so. src/wifi.js gained rawCsiAmplitudes, a mirror of the firmware parse, plus parseCsiFrame, csiFrameMeanAmp, and csiLiveSummary. A bad frame is an error, never a guessed reading.
+- Small polish only. Service worker cache bumped to frequency-translator-v1.2 in sw.js. Footer in index.html now reads v1.2.0.
+- No new capabilities. The Essence Number formula is unchanged. No alien, aura, bad energy, or encrypted decryption features were added, and none are claimed.
+
+## v1.2, what was tested
+
+- `node --check` on all 9 JS files, src/*.js and tests/test-essence.js and tests/test-csi-frame.js: all pass.
+- `node tests/test-essence.js`: 18 of 18 tests pass, unchanged.
+- `node tests/test-csi-frame.js`: 13 of 13 checks pass. The raw CSI test feeds a sample buffer modelled on the upstream example output and checks amplitudes: subcarrier 0 is 82, subcarrier 1 is 4, subcarrier 5 is 5, subcarrier 6 is 20, and first_word_invalid zeroes the first two. The frame tests prove parseCsiFrame accepts a good frame and rejects a bad version, a mismatched amplitude list, an out of range amplitude, and a missing node id. The bridge test starts the real bridge script on test-only ports and proves its HTTP side serves /latest with an empty frame. The UDP to HTTP round trip is skipped on this machine, because the sandbox blocks UDP sends with EPERM even to loopback, verified in both Node and Python. It needs a machine where UDP is allowed.
+- `python3 -m py_compile` on tools/csi_bridge.py: passes.
+- HTTP smoke test re-run: `python3 -m http.server` served index.html, styles.css, manifest.webmanifest, sw.js, src/app.js, src/wifi.js, and the new test file, all HTTP 200.
+- No em dashes in any new or edited text. Checked with grep.
+- Local folder is not a git checkout, so no git status or diff was available here. The parent agent handles the push.
+
+## What still needs real hardware
+
+- ESP-IDF is not installed on this machine, so main.c has not been compiled with `idf.py` here, and no ESP32-S3 board was available. The first build with ESP-IDF v5.4 and the first flash to a real board is the live test. Do not trust any reading until that is done.
+- Unchanged from v1.1: RTL-SDR or HackRF for live RF. No SDR hardware was tested in this build.
+- Not built, on purpose: alien detection, aura detection, bad energy detection, encrypted content decryption, and through-wall identity. The research found no evidence for these, and the code says so in docs/RESEARCH.md and src/knowledge/limits.json.
+
+---
+
 # BUILD LOG, Frequency Translator v1.1.0
 
 Built 2026-11-28, local only. Nothing was pushed to GitHub in this round, as instructed. v1.0.0 is live on hqmdtbmw/frequency-translator at commits d53764a and 2668ca6. The files below are ready to push.

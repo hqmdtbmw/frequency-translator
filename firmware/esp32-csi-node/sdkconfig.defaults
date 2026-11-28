@@ -1,0 +1,11 @@
+# Frequency Translator CSI node defaults, ESP32-S3, ESP-IDF v5.4.
+# Set your own Wi-Fi SSID and password here or in menuconfig before
+# flashing. Do not commit real credentials to a shared repo.
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_WIFI_CSI_ENABLED=y
+CONFIG_EXAMPLE_WIFI_SSID="YourHomeWiFi"
+CONFIG_EXAMPLE_WIFI_PASSWORD="YourWiFiPassword"
+CONFIG_FT_NODE_ID="ft-csi-01"
+CONFIG_FT_CSI_UDP_HOST="192.168.1.50"
+CONFIG_FT_CSI_UDP_PORT=4210
+CONFIG_FT_CSI_PING_HZ=20

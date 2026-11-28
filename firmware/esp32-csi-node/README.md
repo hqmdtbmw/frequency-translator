@@ -1,6 +1,6 @@
 # ESP32 CSI node
 
-A stub and guide for the CSI motion node. This folder does not pretend to be a finished firmware build. It shows the shape of the real thing, and what you need to finish it.
+A complete firmware build for the CSI motion node, plus a setup guide. It has not been tested on real hardware yet, and it says so in SETUP.md. It shows the real thing, and what you need to finish testing it.
 
 ## What it is
 
@@ -47,4 +47,8 @@ Own home, own network, opt-in consent from everyone in the room. Sensing other p
 
 ## main.c
 
-main.c in this folder is a commented stub. It shows the structure: WiFi init, CSI callback registration, UDP send, and the calibration note. It is not a complete build. Finish it against the esp-csi examples for your exact ESP-IDF version, and test it on real hardware before trusting any reading.
+main.c in this folder is a complete build, written against the Espressif esp-csi example `examples/get-started/csi_recv_router/main/app_main.c` and the ESP-IDF v5.4 ESP32-S3 Wi-Fi guide. It joins your own WiFi network, enables LLTF-only CSI capture on packets from your own router, parses each frame into per-subcarrier amplitudes, and streams compact JSON frames over UDP to the host and port set in menuconfig. It has not been compiled with `idf.py` here, because ESP-IDF is not installed on this machine, and it has not run on real hardware yet. Build it with ESP-IDF v5.4 and flash it to a real ESP32-S3 board before trusting any reading. See SETUP.md for the exact steps.
+
+## Bridge
+
+A web page cannot open a UDP socket, so the node cannot talk to the browser directly. `tools/csi_bridge.py` is a standard-library-only bridge: it listens for the node UDP frames on port 4210 and serves the latest frame over local HTTP at `http://127.0.0.1:4211/latest`, where the app can read it. Run it on the same computer as the browser. Nothing leaves your computer.
