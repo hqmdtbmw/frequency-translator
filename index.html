@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Frequency Translator: offline spectrum, song analysis, RF decoder registry, anomaly scanner, WiFi and BLE presence, and phone sensors. Plain language, with confidence on every result.">
+<title>Frequency Translator</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Frequency Translator</h1>
+  <p class="tag">Listen to frequencies. Read them in plain language. Say what you know, and say what you do not know.</p>
+  <p class="honest">Offline first. No cloud, no upload, nothing leaves your device. Every result carries a confidence score and a source label: known protocol, inferred, or unknown. Unknown is a real answer, never a failure. This tool does not detect aliens, auras, or bad energies. There is no sensor for those things, and no confirmed alien signal exists to translate. What it does do is measure real signals and explain them honestly.</p>
+</header>
+
+<nav class="tabs" aria-label="Panels">
+  <button data-tab="spectrum" class="active">Spectrum</button>
+  <button data-tab="song">Song</button>
+  <button data-tab="rf">RF</button>
+  <button data-tab="anomaly">Anomaly</button>
+  <button data-tab="wifi">WiFi / BLE</button>
+  <button data-tab="phone">Phone</button>
+</nav>
+
+<main>
+<section id="panel-spectrum" class="panel">
+  <h2>Live spectrum and waterfall</h2>
+  <p>From your microphone, using Web Audio FFT. Or upload an audio file in the Song panel.</p>
+  <button id="btnMic">Start microphone</button>
+  <p id="micStatus" class="muted">Microphone off. Your browser will ask for permission.</p>
+  <canvas id="specCanvas" width="640" height="180"></canvas>
+  <canvas id="waterCanvas" width="640" height="120"></canvas>
+  <div class="readouts">
+    <p id="readPeak">Peak: not running yet.</p>
+    <p id="readSnr">SNR: not running yet.</p>
+    <p id="readPlain">In plain language: start the microphone or upload a file.</p>
+  </div>
+  <p class="muted">FFT size 2048, Hann window. A larger FFT gives finer frequency detail and coarser time detail. That trade off is real, not a bug.</p>
+</section>
+
+<section id="panel-song" class="panel" hidden>
+  <h2>Song analysis and Essence Number</h2>
+  <p>Upload a song. It is decoded on your device, never uploaded.</p>
+  <label>Audio file
+    <input type="file" id="fileInput" accept="audio/*">
+  </label>
+  <button id="btnDemoSong">Try the demo tone pattern</button>
+  <p id="songStatus" class="muted">No file yet.</p>
+  <div id="songResults"></div>
+  <div id="essenceBox" class="essence" hidden>
+    <h3 id="essenceScore">Essence Number</h3>
+    <p id="essenceDetail"></p>
+    <p class="muted">The Essence Number is a score we defined, 0 to 100. It is not a discovered universal constant. See docs/ESSENCE.md and src/essence.js for the exact formula. Mood inputs are estimates with intervals, and loud plus bright can mean happy or aggressive, so no single emotion word is given as fact.</p>
+  </div>
+</section>
+
+<section id="panel-rf" class="panel" hidden>
+  <h2>RF decoder registry</h2>
+  <p>Allow-list only. If a frequency is not in this list, the answer is Unknown. Never a guessed message.</p>
+  <div id="decoderList"></div>
+  <h3>Check a frequency</h3>
+  <label>Frequency (MHz) <input type="number" id="rfFreq" placeholder="1090" step="any"></label>
+  <label>Bandwidth (Hz, optional) <input type="number" id="rfBw" placeholder="2000000" step="any"></label>
+  <label>SNR (dB, optional) <input type="number" id="rfSnr" placeholder="14" step="any"></label>
+  <label><input type="checkbox" id="rfCrc"> CRC or checksum passed</label>
+  <button id="btnRfCheck">Check this frequency</button>
+  <p id="rfResult" class="result">Enter a frequency to check it.</p>
+  <h3>Try a demo decode</h3>
+  <p class="muted">Demo data only, not a live signal. Use it to see what a real decode looks like.</p>
+  <select id="rfDemoSelect">
+    <option value="adsb">ADS-B aircraft, 1090 MHz</option>
+    <option value="ais">AIS ship, 162.025 MHz</option>
+    <option value="rtl433">ISM temperature sensor, 433.92 MHz</option>
+    <option value="fm">FM broadcast, 98.5 MHz</option>
+    <option value="lora">LoRa device, 868 MHz</option>
+  </select>
+  <button id="btnRfDemo">Show demo decode</button>
+  <p class="muted">Encrypted signals have no plaintext without the key. A perfect demodulation still gives scrambled payload. This tool does not attempt to break encryption. Real RF needs hardware: an RTL-SDR for 500 kHz to 1.7 GHz, or a HackRF One for 1 MHz to 6 GHz. See README.</p>
+</section>
+
+<section id="panel-anomaly" class="panel" hidden>
+  <h2>Anomaly scanner</h2>
+  <p>Scans the spectrum for unusual narrowband peaks. A peak is a CANDIDATE, never a confirmed alien, message, or signal.</p>
+  <button id="btnScan">Scan now</button>
+  <button id="btnSaveIq">Save candidate list</button>
+  <p id="scanNote" class="muted">With no microphone running, the scan uses a demo spectrum so you can try it.</p>
+  <div id="scanResults"></div>
+</section>
+
+<section id="panel-wifi" class="panel" hidden>
+  <h2>WiFi and BLE presence</h2>
+  <p>A web page cannot scan WiFi networks. Browsers do not expose that API. So this panel works with demo entries and your own notes, and explains what real scanning needs.</p>
+  <div id="wifiList"></div>
+  <h3>Add a network you saw</h3>
+  <label>SSID <input type="text" id="netSsid" placeholder="MyHomeWiFi"></label>
+  <label>RSSI (dBm) <input type="number" id="netRssi" placeholder="-65"></label>
+  <button id="btnAddNetwork">Add network</button>
+  <p id="wifiNote" class="muted"></p>
+  <h3>BLE room presence</h3>
+  <p id="bleResult" class="result">Demo BLE nodes loaded.</p>
+  <button id="btnBle">Try Web Bluetooth scan</button>
+  <p class="muted">Room presence from RSSI means the loudest node is the closest room. Room level only, not a precise location. Only people carrying a Bluetooth device are seen. A guest with no device is invisible. MAC addresses are randomised on modern phones, so a MAC is not a stable person ID.</p>
+  <h3>ESP32 CSI motion, demo</h3>
+  <p>Real CSI needs an ESP32-S3 node on your own network, in your own home, with opt-in consent from everyone in the room. See firmware/esp32-csi-node/README.md. This demo uses synthetic data so you can see the logic.</p>
+  <button id="btnCsiCal">Calibrate empty room</button>
+  <button id="btnCsiMotion">Simulate motion</button>
+  <button id="btnCsiStill">Simulate still room</button>
+  <p id="csiStatus" class="result">Not calibrated yet. Demo calibration is 10 seconds. Real use is 60 seconds, empty room.</p>
+  <p class="muted">CSI motion is experimental. It does not identify who moved, and it does not see strangers through walls. Layout changes, moving a chair or opening a door, can invalidate the calibration.</p>
+</section>
+
+<section id="panel-phone" class="panel" hidden>
+  <h2>Phone companion sensors</h2>
+  <p>Each reading carries its unit. Each sensor also lists what it does not measure.</p>
+  <div id="sensorTable"></div>
+  <p id="sensorAvail" class="muted"></p>
+  <button id="btnSensors">Start live motion</button>
+  <p id="sensorLive" class="result">Live motion off.</p>
+  <p class="muted">Barometer and thermometer are not available in most browsers. No phone sensor measures external temperature, weight, voltage, RF spectrum, auras, or bad energy.</p>
+</section>
+</main>
+
+<footer>
+  <p>Frequency Translator v1.0.0. MIT licence. Offline first, local only.</p>
+  <p>Research is baked into the code: see docs/RESEARCH.md and src/knowledge/. Confidence rules: 0.95 to 1.0 only for CRC validated decodes, 0.7 to 0.95 for weak or heuristic, 0.4 to 0.7 for inferred, below 0.4 is Unknown. Never 100 percent for an inferred result.</p>
+</footer>
+
+<script src="src/spectrum.js"></script>
+<script src="src/essence.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/rf.js"></script>
+<script src="src/anomaly.js"></script>
+<script src="src/wifi.js"></script>
+<script src="src/sensors.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
