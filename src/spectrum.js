@@ -68,10 +68,25 @@
   }
 
   // SNR in dB: peak magnitude against the median magnitude of the spectrum.
+  // The raw value is kept unchanged, even when it is very high on a clean
+  // synthetic signal, because the median of a clean spectrum is near zero.
+  // Displayed SNR is capped separately, see capSnrDb and displaySnrDb.
   function snrDb(mags, peakIndex) {
     var med = median(mags) || 1e-12;
     var peak = mags[peakIndex] || 1e-12;
     return 20 * Math.log10(peak / med);
+  }
+
+  // Display cap for SNR. Real receivers do not report hundreds of dB, so a
+  // displayed SNR above this is a clean-spectrum artefact, not a real
+  // measurement. The cap applies to display only, never to the calculation.
+  var MAX_DISPLAY_SNR_DB = 120;
+  function capSnrDb(value) {
+    if (typeof value !== 'number' || isNaN(value)) return 0;
+    return Math.min(value, MAX_DISPLAY_SNR_DB);
+  }
+  function displaySnrDb(mags, peakIndex) {
+    return capSnrDb(snrDb(mags, peakIndex));
   }
 
   function rms(samples) {
@@ -93,6 +108,9 @@
     findPeak: findPeak,
     bandwidthHz: bandwidthHz,
     snrDb: snrDb,
+    capSnrDb: capSnrDb,
+    displaySnrDb: displaySnrDb,
+    MAX_DISPLAY_SNR_DB: MAX_DISPLAY_SNR_DB,
     rms: rms,
     dbfs: dbfs
   };

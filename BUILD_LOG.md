@@ -1,3 +1,31 @@
+# BUILD LOG, Frequency Translator v1.1.0
+
+Built 2026-11-28, local only. Nothing was pushed to GitHub in this round, as instructed. v1.0.0 is live on hqmdtbmw/frequency-translator at commits d53764a and 2668ca6. The files below are ready to push.
+
+## v1.1, what changed
+
+- SNR display cap, the known v1.0 quirk, fixed at the display layer only. src/spectrum.js gained capSnrDb, displaySnrDb, and MAX_DISPLAY_SNR_DB set to 120. The raw snrDb calculation is unchanged, so the clean synthetic signal still measures 180 dB raw in the test, and every place SNR is shown now caps it at 120 dB: the live mic readout in src/app.js, the song analysis peak row, and the anomaly candidate cards. Each one labels the value a rough estimate and states the 120 dB cap.
+- RF Unknown result is clearer. src/rf.js classify now says "No known decoder matched this signal" and then lists what was measured: frequency, bandwidth, SNR about X dB (rough estimate, capped at 120 dB), and duration, when each was given. It still returns status Unknown, confidence 0, and no message.
+- GitHub Pages deploy added. .github/workflows/pages.yml deploys on push to main and on manual run, uploads the repo root as the Pages artifact, and deploys with deploy-pages. README.md gained a "Run on the web" section: the owner enables Pages once, in repo Settings, Pages, Build and deployment, Source, GitHub Actions, and after that every push to main redeploys automatically. No build step, no new dependency.
+- Small polish only. Service worker cache bumped to frequency-translator-v1.1 in sw.js, so installed copies pick up the new files instead of serving the old cached copy. Footer in index.html now reads v1.1.0. Demo labels checked and unchanged: demo decodes still say DEMO, the demo tone pattern, demo spectrum, demo BLE nodes, and demo CSI samples are all still labelled demo.
+- No new capabilities. The Essence Number formula is unchanged. No alien, aura, bad energy, or encrypted decryption features were added, and none are claimed.
+
+## v1.1, what was tested
+
+- `node --check` on all 9 JS files, src/*.js and tests/test-essence.js: all pass.
+- `node tests/test-essence.js`: 18 of 18 tests pass, up from 17. The new test proves the SNR cap on a clean synthetic spectrum: raw SNR 180 dB, displayed SNR 120 dB, capSnrDb(191.7) is 120, capSnrDb(42.3) stays 42.3. A second updated test proves the Unknown result carries the new sentence and the measured frequency, bandwidth, and SNR.
+- HTTP smoke test re-run: `python3 -m http.server` served index.html, styles.css, manifest.webmanifest, sw.js, src/app.js, src/spectrum.js, src/rf.js, src/knowledge/decoders.json, icon-192.png, and .github/workflows/pages.yml, all HTTP 200.
+- pages.yml parses as YAML. The workflow itself is not tested live, because nothing was pushed and Pages is not enabled yet. The first push to main after the owner enables Pages will be the live test.
+- No em dashes in any new or edited text. Checked with grep.
+- Local folder is not a git checkout, so no git status or diff was available here. The parent agent handles the push.
+
+## What still needs real hardware
+
+- Unchanged from v1.0: RTL-SDR or HackRF for live RF, and an ESP32-S3 node for live CSI. No SDR or ESP32 hardware was tested in this build. The firmware folder is a stub plus a guide, not a finished build.
+- Not built, on purpose: alien detection, aura detection, bad energy detection, encrypted content decryption, and through-wall identity. The research found no evidence for these, and the code says so in docs/RESEARCH.md and src/knowledge/limits.json.
+
+---
+
 # BUILD LOG, Frequency Translator v1.0.0
 
 Built 2026-11-28, local only. No GitHub repo was created, as instructed.

@@ -7,6 +7,7 @@ const essence = require('../src/essence.js');
 const rf = require('../src/rf.js');
 const anomaly = require('../src/anomaly.js');
 const wifi = require('../src/wifi.js');
+const spectrum = require('../src/spectrum.js');
 
 let passed = 0;
 function check(name, fn) {
@@ -79,12 +80,27 @@ check('433.92 MHz matches LoRa or rtl_433, never invents a message', function ()
   assert.strictEqual(c.message, null);
 });
 
-check('unknown frequency is Unknown with no message', function () {
-  const c = rf.classify(1420, { snrDb: 20 });
+check('unknown frequency says no known decoder matched this signal, with what was measured', function () {
+  const c = rf.classify(1420, { snrDb: 20, bandwidthHz: 2000000, durationSec: 2 });
   assert.strictEqual(c.status, 'Unknown');
   assert.strictEqual(c.confidence, 0);
   assert.strictEqual(c.message, null);
-  assert.ok(c.plain.includes('Unknown'));
+  assert.ok(c.plain.includes('No known decoder matched this signal'));
+  assert.ok(c.plain.includes('1420 MHz'));
+  assert.ok(c.plain.includes('2000000 Hz'));
+  assert.ok(c.plain.includes('20 dB'));
+});
+
+// Displayed SNR cap: the raw calculation is unchanged, display is capped.
+check('displayed SNR is capped at 120 dB on a clean synthetic signal', function () {
+  const mags = new Float64Array(512).fill(1e-9);
+  mags[120] = 1;
+  const raw = spectrum.snrDb(mags, 120);
+  assert.ok(raw > 120, 'raw SNR should still show the clean-spectrum quirk, got ' + raw);
+  assert.strictEqual(spectrum.displaySnrDb(mags, 120), 120);
+  assert.strictEqual(spectrum.capSnrDb(191.7), 120);
+  assert.strictEqual(spectrum.capSnrDb(42.3), 42.3);
+  assert.strictEqual(spectrum.MAX_DISPLAY_SNR_DB, 120);
 });
 
 check('CRC validated decode is in the 0.95 to 1.0 band, never 1.00', function () {

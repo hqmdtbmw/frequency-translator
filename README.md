@@ -36,6 +36,12 @@ Then open http://localhost:8000 in your browser. Install it from the browser men
 
 Microphone access needs a secure context, so use localhost or HTTPS. File upload works anywhere.
 
+## Run on the web
+
+The repo ships a GitHub Pages workflow at .github/workflows/pages.yml. It uploads the repo root as the site artifact and deploys it, with no build step.
+
+To turn it on, the owner enables Pages once, in the repo Settings, Pages, Build and deployment, Source, GitHub Actions. After that, every push to main redeploys the site automatically, and the Pages URL is shown on the workflow run and in Settings, Pages. Microphone access works on the HTTPS Pages URL. The service worker cache is versioned per release, so a new deploy replaces the old copy.
+
 ## Hardware for real RF
 
 The web app alone can analyse audio. Real radio needs hardware:

@@ -34,13 +34,18 @@
     var o = opts || {};
     var decoder = matchDecoder(freqMHz, o.toleranceMHz);
     if (!decoder) {
+      var measured = 'Measured: frequency ' + freqMHz + ' MHz';
+      if (o.bandwidthHz) measured += ', bandwidth ' + o.bandwidthHz + ' Hz';
+      if (o.snrDb != null) measured += ', SNR about ' + Math.min(o.snrDb, 120) + ' dB (rough estimate, capped at 120 dB)';
+      if (o.durationSec != null) measured += ', duration ' + o.durationSec + ' s';
+      measured += '.';
       return {
         status: 'Unknown',
         confidence: 0,
         confidenceLabel: 'Unknown, below 0.4',
         decoder: null,
         message: null,
-        plain: 'No known decoder matched this frequency. This is Unknown, not a message. Save the IQ recording and look at it in inspectrum or SigDigger.',
+        plain: 'No known decoder matched this signal. ' + measured + ' This is Unknown, not a message. Save the IQ recording and look at it in inspectrum or SigDigger.',
         frequencyMHz: freqMHz,
         bandwidthHz: o.bandwidthHz || null,
         snrDb: o.snrDb != null ? o.snrDb : null,

@@ -74,9 +74,9 @@
     var sum = 0, count = 0;
     for (var j = 0; j < freqData.length; j++) { sum += freqData[j]; count++; }
     var med = (sum / count) || 1;
-    var snr = peak > 0 ? Math.round((20 * Math.log10(peak / med)) * 10) / 10 : 0;
+    var snr = peak > 0 ? Math.round(FTSpectrum.capSnrDb(20 * Math.log10(peak / med)) * 10) / 10 : 0;
     $('readPeak').textContent = 'Peak: ' + peakHz + ' Hz, level ' + peak + ' / 255';
-    $('readSnr').textContent = 'SNR against average: about ' + snr + ' dB. This is a rough estimate, not a lab measurement.';
+    $('readSnr').textContent = 'SNR against average: about ' + snr + ' dB, capped at 120 dB. This is a rough estimate, not a lab measurement.';
     $('readPlain').textContent = 'In plain language: the loudest sound right now is around ' + peakHz + ' Hz. ' +
       (peakHz < 200 ? 'That is a low rumble.' : peakHz < 1000 ? 'That is in the voice range.' : peakHz < 4000 ? 'That is a bright, clear sound.' : 'That is a high, sharp sound.');
     return { peakHz: peakHz, peak: peak, snrDb: snr };
@@ -151,7 +151,7 @@
     var peak = FTSpectrum.findPeak(spec.mags);
     var peakHz = Math.round(peak.index * spec.binHz);
     var bw = Math.round(FTSpectrum.bandwidthHz(spec.mags, peak.index, spec.binHz));
-    var snr = Math.round(FTSpectrum.snrDb(spec.mags, peak.index) * 10) / 10;
+    var snr = Math.round(FTSpectrum.displaySnrDb(spec.mags, peak.index) * 10) / 10;
     var chroma = FTAudio.chromaFromMags(spec.mags, spec.binHz);
     var key = FTAudio.bestKey(chroma);
     var richness = FTAudio.harmonicRichness(chroma);
@@ -204,7 +204,7 @@
     var rows = [
       ['Tempo', (f.tempo.bpm ? f.tempo.bpm + ' BPM' : 'Not found') + ' (estimate, ' + (f.tempo.note || 'no clear beat found') + ')'],
       ['Key', f.key + ' (best fit profile, not a fact)'],
-      ['Peak frequency', f.peakHz + ' Hz, bandwidth about ' + f.bw + ' Hz, SNR about ' + f.snr + ' dB'],
+      ['Peak frequency', f.peakHz + ' Hz, bandwidth about ' + f.bw + ' Hz, SNR about ' + f.snr + ' dB (rough estimate, capped at 120 dB)'],
       ['Loudness and dynamics', 'Dynamic range about ' + f.dynDb + ' dB, normalised ' + f.dynNorm],
       ['Brightness', 'Spectral centroid normalised ' + f.bright],
       ['Harmonic richness', f.richness + ' (0 to 1, pitch classes used)'],
@@ -308,7 +308,8 @@
     found.forEach(function (c) {
       var card = el('div', 'card');
       card.appendChild(el('h3', null, c.label + ' at ' + c.frequencyHz + ' Hz'));
-      card.appendChild(el('p', null, 'SNR about ' + c.snrDb + ' dB. Bandwidth about ' + c.bandwidthHz + ' Hz. Time ' + c.time + '.'));
+      var shownSnr = FTSpectrum.capSnrDb(c.snrDb);
+      card.appendChild(el('p', null, 'SNR about ' + shownSnr + ' dB (rough estimate, capped at 120 dB). Bandwidth about ' + c.bandwidthHz + ' Hz. Time ' + c.time + '.'));
       card.appendChild(el('p', null, 'To verify:'));
       var ul = el('ul');
       c.verify.forEach(function (v) { ul.appendChild(el('li', null, v)); });

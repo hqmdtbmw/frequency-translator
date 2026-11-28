@@ -1,5 +1,5 @@
 // Service worker: cache first, offline use. No network needed after install.
-var CACHE = 'frequency-translator-v1';
+var CACHE = 'frequency-translator-v1.1';
 var FILES = [
   'index.html', 'styles.css', 'manifest.webmanifest',
   'src/spectrum.js', 'src/essence.js', 'src/audio.js', 'src/rf.js',
